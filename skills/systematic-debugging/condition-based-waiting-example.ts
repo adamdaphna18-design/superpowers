@@ -25,14 +25,21 @@ export function waitForEvent(
 ): Promise<LaceEvent> {
   return new Promise((resolve, reject) => {
     const startTime = Date.now();
+    let lastCheckedIndex = 0;
 
     const check = () => {
       const events = threadManager.getEvents(threadId);
-      const event = events.find((e) => e.type === eventType);
 
-      if (event) {
-        resolve(event);
-      } else if (Date.now() - startTime > timeoutMs) {
+      for (let i = lastCheckedIndex; i < events.length; i++) {
+        if (events[i].type === eventType) {
+          resolve(events[i]);
+          return;
+        }
+      }
+
+      lastCheckedIndex = events.length;
+
+      if (Date.now() - startTime > timeoutMs) {
         reject(new Error(`Timeout waiting for ${eventType} event after ${timeoutMs}ms`));
       } else {
         setTimeout(check, 10); // Poll every 10ms for efficiency
@@ -66,10 +73,19 @@ export function waitForEventCount(
 ): Promise<LaceEvent[]> {
   return new Promise((resolve, reject) => {
     const startTime = Date.now();
+    const matchingEvents: LaceEvent[] = [];
+    let lastCheckedIndex = 0;
 
     const check = () => {
       const events = threadManager.getEvents(threadId);
-      const matchingEvents = events.filter((e) => e.type === eventType);
+
+      for (let i = lastCheckedIndex; i < events.length; i++) {
+        if (events[i].type === eventType) {
+          matchingEvents.push(events[i]);
+        }
+      }
+
+      lastCheckedIndex = events.length;
 
       if (matchingEvents.length >= count) {
         resolve(matchingEvents);
@@ -117,14 +133,21 @@ export function waitForEventMatch(
 ): Promise<LaceEvent> {
   return new Promise((resolve, reject) => {
     const startTime = Date.now();
+    let lastCheckedIndex = 0;
 
     const check = () => {
       const events = threadManager.getEvents(threadId);
-      const event = events.find(predicate);
 
-      if (event) {
-        resolve(event);
-      } else if (Date.now() - startTime > timeoutMs) {
+      for (let i = lastCheckedIndex; i < events.length; i++) {
+        if (predicate(events[i])) {
+          resolve(events[i]);
+          return;
+        }
+      }
+
+      lastCheckedIndex = events.length;
+
+      if (Date.now() - startTime > timeoutMs) {
         reject(new Error(`Timeout waiting for ${description} after ${timeoutMs}ms`));
       } else {
         setTimeout(check, 10);
