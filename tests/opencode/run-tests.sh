@@ -61,6 +61,7 @@ done
 tests=(
     "test-plugin-loading.sh"
     "test-bootstrap-caching.sh"
+    "test-frontmatter.sh"
 )
 
 # Integration tests (require OpenCode)
